@@ -1,0 +1,82 @@
+
+# ========================================
+# WOM-Pi Git ignore configuration
+# ========================================
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python compiled files
+__pycache__/
+*.py[cod]
+*.pyd
+
+# Python packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Testing and code quality
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Godot generated files
+.godot/
+.import/
+export_credentials.cfg
+
+# Godot temporary files
+*.tmp
+*.translation
+
+# IDE and editor settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Personal user data
+/data/
+/user_data/
+/media/
+/recordings/
+/diary/
+/time_capsule/
+/backups/
+/downloads/
+
+# Logs
+*.log
+/logs/
+
+# Temporary files
+/temp/
+/tmp/
