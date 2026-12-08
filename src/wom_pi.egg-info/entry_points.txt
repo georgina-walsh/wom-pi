@@ -1,0 +1,2 @@
+[console_scripts]
+wom-pi = wom_pi.__main__:main

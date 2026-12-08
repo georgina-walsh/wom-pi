@@ -1,0 +1,10 @@
+Metadata-Version: 2.4
+Name: wom-pi
+Version: 0.1.0
+Summary: An Amiga-inspired retro personal computing environment.
+Requires-Python: >=3.13
+Description-Content-Type: text/markdown
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
+Requires-Dist: pytest-cov; extra == "dev"
+Requires-Dist: ruff; extra == "dev"

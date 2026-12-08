@@ -1,0 +1,11 @@
+pyproject.toml
+src/wom_pi/__init__.py
+src/wom_pi/__main__.py
+src/wom_pi.egg-info/PKG-INFO
+src/wom_pi.egg-info/SOURCES.txt
+src/wom_pi.egg-info/dependency_links.txt
+src/wom_pi.egg-info/entry_points.txt
+src/wom_pi.egg-info/requires.txt
+src/wom_pi.egg-info/top_level.txt
+src/wom_pi/core/__init__.py
+src/wom_pi/core/application.py
