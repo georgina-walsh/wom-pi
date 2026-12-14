@@ -384,11 +384,12 @@ func open_music_file() -> void:
 
 
 func play_selected_file(path: String) -> void:
-	if MusicPlayer.play_file(path):
+	if MusicPlayer.play_single(path):
 		update_playback_status()
 	else:
 		status_text = "Unable to play this file."
 		status_label.text = status_text
+
 
 
 func update_playback_status() -> void:
@@ -404,12 +405,19 @@ func update_playback_status() -> void:
 	else:
 		status_text = "Stopped: " + MusicPlayer.current_track
 
+	if MusicPlayer.get_queue_size() > 1:
+		status_text += " [%d/%d]" % [
+			MusicPlayer.get_queue_position(),
+			MusicPlayer.get_queue_size()
+		]
+
 	status_label.text = status_text
 
 	if MusicPlayer.is_playing():
 		play_button.text = "Pause"
 	else:
 		play_button.text = "Play"
+
 
 
 func return_to_desktop() -> void:
@@ -497,6 +505,16 @@ func create_controls_row() -> HBoxContainer:
 
 	row.add_child(open_button)
 
+	var previous_button = create_control_button("<<")
+
+	previous_button.custom_minimum_size.x = 36
+
+	previous_button.pressed.connect(
+		MusicPlayer.play_previous
+	)
+
+	row.add_child(previous_button)
+
 	play_button = create_control_button("Play")
 
 	play_button.pressed.connect(toggle_music)
@@ -508,6 +526,16 @@ func create_controls_row() -> HBoxContainer:
 	stop_button.pressed.connect(MusicPlayer.stop)
 
 	row.add_child(stop_button)
+
+	var next_button = create_control_button(">>")
+
+	next_button.custom_minimum_size.x = 36
+
+	next_button.pressed.connect(
+		MusicPlayer.play_next
+	)
+
+	row.add_child(next_button)
 
 	var spacer = Control.new()
 
@@ -526,7 +554,7 @@ func create_controls_row() -> HBoxContainer:
 	volume_slider.step = 0.01
 
 	volume_slider.value = MusicPlayer.volume
-	volume_slider.custom_minimum_size.x = 120
+	volume_slider.custom_minimum_size.x = 90
 
 	volume_slider.value_changed.connect(
 		change_volume

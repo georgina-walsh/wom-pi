@@ -4,11 +4,14 @@ extends Node
 
 signal track_changed(track_name: String)
 signal playback_changed(is_playing: bool)
+signal queue_changed
 
 var player: AudioStreamPlayer
 var current_track: String = ""
 var current_path: String = ""
 var volume: float = 0.7
+var track_queue: Array[String] = []
+var queue_index: int = -1
 
 
 func _ready() -> void:
@@ -111,4 +114,83 @@ func seek(seconds: float) -> void:
 
 
 func _on_track_finished() -> void:
-    playback_changed.emit(false)
+    if has_next():
+        play_next()
+    else:
+        playback_changed.emit(false)
+
+
+
+func play_queue(
+    paths: Array[String],
+    start_index: int = 0
+) -> bool:
+
+    if paths.is_empty():
+        return false
+
+    if start_index < 0 or start_index >= paths.size():
+        return false
+
+    track_queue = paths.duplicate()
+    queue_index = start_index
+
+    queue_changed.emit()
+
+    return play_file(track_queue[queue_index])
+
+
+func play_next() -> void:
+    if not has_next():
+        return
+
+    queue_index += 1
+
+    queue_changed.emit()
+
+    play_file(track_queue[queue_index])
+
+
+func play_previous() -> void:
+    if get_playback_position() > 3.0:
+        seek(0.0)
+        return
+
+    if not has_previous():
+        seek(0.0)
+        return
+
+    queue_index -= 1
+
+    queue_changed.emit()
+
+    play_file(track_queue[queue_index])
+
+
+func has_next() -> bool:
+    return (
+        queue_index >= 0
+        and queue_index < track_queue.size() - 1
+    )
+
+
+func has_previous() -> bool:
+    return queue_index > 0
+
+
+func get_queue_position() -> int:
+    if track_queue.is_empty():
+        return 0
+
+    return queue_index + 1
+
+
+func get_queue_size() -> int:
+    return track_queue.size()
+
+
+func play_single(path: String) -> bool:
+    var paths: Array[String] = [path]
+
+    return play_queue(paths)
+

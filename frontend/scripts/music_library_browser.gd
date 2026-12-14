@@ -174,6 +174,12 @@ func create_buttons() -> HBoxContainer:
     )
 
     row.add_child(play_button)
+    
+    var album_button = create_button("Play All")
+
+    album_button.pressed.connect(play_all_tracks)
+
+    row.add_child(album_button)
 
     var refresh_button = create_button(
         "Refresh Library"
@@ -311,11 +317,14 @@ func play_track(index: int) -> void:
     if index < 0 or index >= displayed_tracks.size():
         return
 
-    var track = displayed_tracks[index]
+    var paths: Array[String] = []
 
-    if MusicPlayer.play_file(track["path"]):
+    for track in displayed_tracks:
+        paths.append(track["path"])
+
+    if MusicPlayer.play_queue(paths, index):
         status_label.text = (
-            "Playing: " + track["title"]
+            "Playing: " + displayed_tracks[index]["title"]
         )
     else:
         status_label.text = "Unable to play track."
@@ -327,3 +336,11 @@ func refresh_library() -> void:
     populate_artists()
     populate_albums()
     populate_tracks()
+    
+    
+func play_all_tracks() -> void:
+    if displayed_tracks.is_empty():
+        status_label.text = "No tracks available."
+        return
+
+    play_track(0)
