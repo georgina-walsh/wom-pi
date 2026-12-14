@@ -2,15 +2,6 @@
 extends Control
 ## Main WOM-Pi desktop environment.
 
-const BACKGROUND = Color("#293C68")
-const PANEL = Color("#182039")
-const SILVER = Color("#9696A0")
-const LIGHT_GREY = Color("#BEBEC5")
-const DARK_GREY = Color("#454554")
-const CREAM = Color("#FFF8E8")
-const BLACK = Color("#101018")
-const BLUE = Color("#638BC2")
-
 const APPLICATIONS = [
     "Hi-Fi",
     "Cinema",
@@ -26,158 +17,155 @@ const APPLICATIONS = [
     "Shutdown"
 ]
 
+const DESCRIPTIONS = {
+    "Hi-Fi": "Listen to music and internet radio.",
+    "Cinema": "Watch films and videos.",
+    "Arcade": "Play retro games.",
+    "Writing": "Create and edit documents.",
+    "Diary": "Record memories and thoughts.",
+    "Recorder": "Record and manage audio.",
+    "Time Capsule": "Preserve memories for the future.",
+    "Library": "Browse books and documents.",
+    "Internet": "Explore the internet.",
+    "Files": "Manage personal files.",
+    "Settings": "Configure WOM-Pi.",
+    "Shutdown": "Switch off WOM-Pi safely."
+}
+
 var status_label: Label
 
 
 func _ready() -> void:
+    theme = RetroTheme.create()
     create_desktop()
 
 
 func create_desktop() -> void:
-    # Desktop background.
-    add_panel(Vector2.ZERO, Vector2(320, 256), BACKGROUND)
+    # Background.
+    var background = ColorRect.new()
+    background.color = WomPalette.DARK_BLUE
+    background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-    # Top menu bar.
-    add_panel(Vector2.ZERO, Vector2(320, 14), LIGHT_GREY)
+    add_child(background)
 
-    add_label(
+    background.set_anchors_and_offsets_preset(
+        Control.PRESET_FULL_RECT
+    )
+
+    # Main vertical layout.
+    var layout = VBoxContainer.new()
+    layout.add_theme_constant_override("separation", 0)
+
+    add_child(layout)
+
+    layout.set_anchors_and_offsets_preset(
+        Control.PRESET_FULL_RECT
+    )
+
+    layout.add_child(create_header())
+    layout.add_child(create_application_area())
+    layout.add_child(create_status_bar())
+
+
+func create_header() -> PanelContainer:
+    var panel = PanelContainer.new()
+
+    panel.add_theme_stylebox_override(
+        "panel",
+        create_flat_style(WomPalette.LIGHT_GREY)
+    )
+
+    panel.custom_minimum_size.y = 28
+
+    var row = HBoxContainer.new()
+    panel.add_child(row)
+
+    var title = create_label(
         "WOM-Pi Workbench",
-        Vector2(5, 1),
-        Vector2(200, 12),
-        8,
-        BLACK
+        WomPalette.BLACK
     )
 
-    add_label(
+    title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    row.add_child(title)
+
+    var version = create_label(
         "V0.1.0",
-        Vector2(280, 1),
-        Vector2(40, 12),
-        7,
-        BLACK
+        WomPalette.BLACK
     )
 
-    # Main application area.
-    add_panel(
-        Vector2(7, 22),
-        Vector2(306, 208),
-        PANEL
+    row.add_child(version)
+
+    return panel
+
+
+func create_application_area() -> MarginContainer:
+    var margin = MarginContainer.new()
+
+    margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+    margin.add_theme_constant_override("margin_left", 16)
+    margin.add_theme_constant_override("margin_right", 16)
+    margin.add_theme_constant_override("margin_top", 12)
+    margin.add_theme_constant_override("margin_bottom", 12)
+
+    var panel = PanelContainer.new()
+    margin.add_child(panel)
+
+    var layout = VBoxContainer.new()
+    layout.add_theme_constant_override("separation", 12)
+
+    panel.add_child(layout)
+
+    # Application window title bar.
+    var title_bar = PanelContainer.new()
+
+    title_bar.add_theme_stylebox_override(
+        "panel",
+        create_flat_style(WomPalette.MID_BLUE)
     )
 
-    add_panel(
-        Vector2(8, 23),
-        Vector2(304, 13),
-        BLUE
-    )
+    title_bar.custom_minimum_size.y = 26
 
-    add_label(
+    var title = create_label(
         "Personal Computing Environment",
-        Vector2(13, 23),
-        Vector2(290, 13),
-        8,
-        BLACK
+        WomPalette.BLACK
     )
 
-    # Application buttons.
-    for i in range(APPLICATIONS.size()):
-        var column = i % 4
-        var row = floori(i / 4.0)
+    title_bar.add_child(title)
+    layout.add_child(title_bar)
 
-        var button_position = Vector2(
-            18 + column * 74,
-            43 + row * 61
+    # Application grid.
+    var grid = GridContainer.new()
+
+    grid.columns = 4
+
+    grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+    grid.add_theme_constant_override("h_separation", 10)
+    grid.add_theme_constant_override("v_separation", 10)
+
+    layout.add_child(grid)
+
+    for application_name in APPLICATIONS:
+        grid.add_child(
+            create_application_button(application_name)
         )
 
-        create_application_button(
-            APPLICATIONS[i],
-            button_position
-        )
-
-    # Bottom status bar.
-    add_panel(
-        Vector2(0, 238),
-        Vector2(320, 18),
-        LIGHT_GREY
-    )
-
-    status_label = add_label(
-        "System ready.",
-        Vector2(8, 240),
-        Vector2(304, 14),
-        8,
-        BLACK
-    )
-
-
-func add_panel(
-    panel_position: Vector2,
-    panel_size: Vector2,
-    colour: Color
-) -> void:
-    var panel = ColorRect.new()
-
-    panel.position = panel_position
-    panel.size = panel_size
-    panel.color = colour
-    panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-    add_child(panel)
-
-
-func add_label(
-    content: String,
-    label_position: Vector2,
-    label_size: Vector2,
-    font_size: int,
-    colour: Color
-) -> Label:
-    var label = Label.new()
-
-    label.text = content
-    label.position = label_position
-    label.size = label_size
-
-    label.add_theme_font_size_override(
-        "font_size", font_size
-    )
-
-    label.add_theme_color_override(
-        "font_color", colour
-    )
-
-    label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-    add_child(label)
-
-    return label
+    return margin
 
 
 func create_application_button(
-    application_name: String,
-    button_position: Vector2
-) -> void:
+    application_name: String
+) -> Button:
+
     var button = Button.new()
 
     button.text = application_name
-    button.position = button_position
-    button.size = Vector2(62, 52)
 
-    button.add_theme_font_size_override("font_size", 8)
-    button.add_theme_color_override("font_color", CREAM)
+    button.custom_minimum_size = Vector2(120, 90)
 
-    button.add_theme_stylebox_override(
-        "normal",
-        create_button_style(BACKGROUND)
-    )
-
-    button.add_theme_stylebox_override(
-        "hover",
-        create_button_style(BLUE)
-    )
-
-    button.add_theme_stylebox_override(
-        "pressed",
-        create_button_style(DARK_GREY)
-    )
+    button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
     button.pressed.connect(
         open_application.bind(application_name)
@@ -189,26 +177,88 @@ func create_application_button(
 
     button.mouse_exited.connect(reset_status)
 
-    add_child(button)
+    button.focus_entered.connect(
+        show_application_status.bind(application_name)
+    )
+
+    button.focus_exited.connect(reset_status)
+
+    return button
 
 
-func create_button_style(colour: Color) -> StyleBoxFlat:
+func create_status_bar() -> PanelContainer:
+    var panel = PanelContainer.new()
+
+    panel.custom_minimum_size.y = 32
+
+    panel.add_theme_stylebox_override(
+        "panel",
+        create_flat_style(WomPalette.LIGHT_GREY)
+    )
+
+    var row = HBoxContainer.new()
+
+    row.add_theme_constant_override("separation", 16)
+
+    panel.add_child(row)
+
+    var system_label = create_label(
+        "WOM-Pi",
+        WomPalette.BLACK
+    )
+
+    row.add_child(system_label)
+
+    status_label = create_label(
+        "System ready.",
+        WomPalette.BLACK
+    )
+
+    status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+    row.add_child(status_label)
+
+    return panel
+
+
+func create_label(
+    content: String,
+    colour: Color
+) -> Label:
+
+    var label = Label.new()
+
+    label.text = content
+
+    label.add_theme_color_override(
+        "font_color", colour
+    )
+
+    label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+    return label
+
+
+func create_flat_style(colour: Color) -> StyleBoxFlat:
     var style = StyleBoxFlat.new()
 
     style.bg_color = colour
 
-    style.border_width_top = 1
-    style.border_width_left = 1
-    style.border_width_bottom = 1
-    style.border_width_right = 1
+    style.content_margin_left = 8
+    style.content_margin_right = 8
+    style.content_margin_top = 4
+    style.content_margin_bottom = 4
 
-    style.border_color = SILVER
+    style.anti_aliasing = false
 
     return style
 
 
-func show_application_status(application_name: String) -> void:
-    status_label.text = "Open " + application_name
+func show_application_status(
+    application_name: String
+) -> void:
+
+    status_label.text = DESCRIPTIONS[application_name]
 
 
 func reset_status() -> void:

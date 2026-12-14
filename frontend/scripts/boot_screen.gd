@@ -27,6 +27,10 @@ var elapsed: float = 0.0
 var progress: float = 0.0
 
 
+func _ready() -> void:
+    scale = Vector2(2, 2)
+
+
 func _process(delta: float) -> void:
     elapsed += delta
     progress = minf(elapsed / BOOT_DURATION, 1.0)
@@ -39,7 +43,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-    var font = ThemeDB.fallback_font
+    var font = preload("res://assets/fonts/CozetteVector.ttf")
 
     # Background and frame.
     draw_rect(Rect2(0, 0, 320, 256), BACKGROUND)
