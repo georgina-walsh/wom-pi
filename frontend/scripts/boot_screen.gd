@@ -1,34 +1,26 @@
 
 extends Control
-## Retro WOM-Pi startup screen.
+## WOM-Pi animated startup screen.
 
-const BACKGROUND = Color("#101018")
-const BORDER = Color("#405E96")
-const TEXT = Color("#BEBEC5")
-const MUTED = Color("#9696A0")
-const TITLE = Color("#99BDE3")
-const SUCCESS = Color("#A0B66C")
-const LOADING = Color("#638BC2")
-
-const BOOT_DURATION = 4.0
+const FONT = preload(
+    "res://assets/fonts/CozetteVector.ttf"
+)
 
 const DESKTOP_SCENE = preload(
     "res://scenes/core/desktop.tscn"
 )
 
+const BOOT_DURATION = 4.0
+
 const MESSAGES = [
-    "Initialising the Wommit environment",
-    "Loading all the retro colours",
-    "Preparing all the buttons and wires",
-    "Ready to launch!"
+    "Initialising Wommit interface",
+    "Loading retro colours",
+    "Checking all the buttons and wires",
+    "Ready to rock!"
 ]
 
 var elapsed: float = 0.0
 var progress: float = 0.0
-
-
-func _ready() -> void:
-    scale = Vector2(2, 2)
 
 
 func _process(delta: float) -> void:
@@ -43,76 +35,111 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-    var font = preload("res://assets/fonts/CozetteVector.ttf")
+    # Background and border.
+    draw_rect(
+        Rect2(0, 0, 640, 512),
+        WomPalette.BLACK
+    )
 
-    # Background and frame.
-    draw_rect(Rect2(0, 0, 320, 256), BACKGROUND)
-    draw_rect(Rect2(8, 8, 304, 240), BORDER, false, 1)
+    draw_rect(
+        Rect2(16, 16, 608, 480),
+        WomPalette.BLUE,
+        false,
+        2
+    )
 
     # Header.
-    draw_string(
-        font, Vector2(0, 32),
-        "PERSONAL COMPUTER SYSTEM",
-        HORIZONTAL_ALIGNMENT_CENTER, 320, 8, MUTED
+    draw_centred_text(
+        "THE WOMMIT PERSONAL COMPUTER SYSTEM",
+        58,
+        13,
+        WomPalette.SILVER
     )
 
-    # WOM-Pi logo.
+    # Logo shadow.
     draw_string(
-        font, Vector2(0, 82),
+        FONT,
+        Vector2(4, 158),
         "WOM-Pi",
-        HORIZONTAL_ALIGNMENT_CENTER, 320, 38, TITLE
+        HORIZONTAL_ALIGNMENT_CENTER,
+        640,
+        78,
+        WomPalette.DARK_BLUE
     )
 
-    # Retro rainbow stripe.
+    # Main logo.
+    draw_centred_text(
+        "WOM-Pi",
+        154,
+        78,
+        WomPalette.LIGHT_BLUE
+    )
+
+    # Rainbow stripe.
     var stripe_colours = [
-        Color("#DE6860"),
-        Color("#D68D38"),
-        Color("#F4C45B"),
-        Color("#648052"),
-        Color("#638BC2"),
-        Color("#78558F")
+        WomPalette.CORAL,
+        WomPalette.ORANGE,
+        WomPalette.GOLD,
+        WomPalette.GREEN,
+        WomPalette.MID_BLUE,
+        WomPalette.PURPLE
     ]
 
     for i in range(stripe_colours.size()):
         draw_rect(
-            Rect2(64 + i * 32, 92, 32, 3),
+            Rect2(128 + i * 64, 184, 64, 6),
             stripe_colours[i]
         )
 
     # Software version.
-    draw_string(
-        font, Vector2(0, 110),
+    draw_centred_text(
         "SYSTEM SOFTWARE V0.1.0",
-        HORIZONTAL_ALIGNMENT_CENTER, 320, 8, TEXT
+        220,
+        13,
+        WomPalette.LIGHT_GREY
     )
 
     # Startup messages.
     for i in range(MESSAGES.size()):
         if elapsed >= i * 0.8:
-            var y = 138 + i * 13
+            var y = 274 + i * 30
 
             draw_string(
-                font, Vector2(34, y),
+                FONT,
+                Vector2(48, y),
                 MESSAGES[i],
-                HORIZONTAL_ALIGNMENT_LEFT, -1, 9, TEXT
+                HORIZONTAL_ALIGNMENT_LEFT,
+                -1,
+                26,
+                WomPalette.LIGHT_GREY
             )
 
             if elapsed >= (i + 1) * 0.8:
                 draw_string(
-                    font, Vector2(268, y),
+                    FONT,
+                    Vector2(550, y),
                     "OK",
-                    HORIZONTAL_ALIGNMENT_LEFT, -1, 9, SUCCESS
+                    HORIZONTAL_ALIGNMENT_LEFT,
+                    -1,
+                    26,
+                    WomPalette.LIGHT_GREEN
                 )
 
-    # Segmented progress bar.
-    draw_rect(Rect2(34, 194, 252, 12), BORDER, false, 1)
+    # Progress bar outline.
+    draw_rect(
+        Rect2(48, 386, 544, 24),
+        WomPalette.BLUE,
+        false,
+        2
+    )
 
+    # Progress bar segments.
     var segments = int(progress * 25)
 
     for i in range(segments):
         draw_rect(
-            Rect2(36 + i * 10, 197, 8, 6),
-            LOADING
+            Rect2(52 + i * 21, 391, 18, 14),
+            WomPalette.MID_BLUE
         )
 
     # Startup status.
@@ -121,15 +148,35 @@ func _draw() -> void:
     if progress >= 1.0:
         status = "SYSTEM READY"
 
-    draw_string(
-        font, Vector2(0, 222),
+    draw_centred_text(
         status,
-        HORIZONTAL_ALIGNMENT_CENTER, 320, 8, TEXT
+        448,
+        26,
+        WomPalette.CREAM
     )
 
     # Footer.
+    draw_centred_text(
+        "WOMMODORE AMIGA 5000",
+        478,
+        13,
+        WomPalette.SILVER
+    )
+
+
+func draw_centred_text(
+    content: String,
+    y: float,
+    font_size: int,
+    colour: Color
+) -> void:
+
     draw_string(
-        font, Vector2(0, 237),
-        "WOMMIT WORLD ONLINE",
-        HORIZONTAL_ALIGNMENT_CENTER, 320, 7, MUTED
+        FONT,
+        Vector2(0, y),
+        content,
+        HORIZONTAL_ALIGNMENT_CENTER,
+        640,
+        font_size,
+        colour
     )

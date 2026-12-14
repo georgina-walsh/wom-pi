@@ -12,7 +12,7 @@ static func create() -> Theme:
     var theme = Theme.new()
 
     theme.default_font = FONT
-    theme.default_font_size = 13
+    theme.default_font_size = 26
 
     # Labels.
     theme.set_color(

@@ -17,6 +17,21 @@ const APPLICATIONS = [
     "Shutdown"
 ]
 
+const ICONS = {
+    "Hi-Fi": "hi_fi",
+    "Cinema": "cinema",
+    "Arcade": "arcade",
+    "Writing": "writing",
+    "Diary": "diary",
+    "Recorder": "recorder",
+    "Time Capsule": "time_capsule",
+    "Library": "library",
+    "Internet": "internet",
+    "Files": "files",
+    "Settings": "settings",
+    "Shutdown": "shutdown"
+}
+
 const DESCRIPTIONS = {
     "Hi-Fi": "Listen to music and internet radio.",
     "Cinema": "Watch films and videos.",
@@ -75,7 +90,7 @@ func create_header() -> PanelContainer:
         create_flat_style(WomPalette.LIGHT_GREY)
     )
 
-    panel.custom_minimum_size.y = 28
+    panel.custom_minimum_size.y = 42
 
     var row = HBoxContainer.new()
     panel.add_child(row)
@@ -124,7 +139,7 @@ func create_application_area() -> MarginContainer:
         create_flat_style(WomPalette.MID_BLUE)
     )
 
-    title_bar.custom_minimum_size.y = 26
+    title_bar.custom_minimum_size.y = 36
 
     var title = create_label(
         "Personal Computing Environment",
@@ -162,6 +177,34 @@ func create_application_button(
 
     button.text = application_name
 
+    var icon_path = (
+    "res://assets/icons/"
+    + ICONS[application_name]
+    + ".png"
+)
+
+    var icon_texture = load(icon_path) as Texture2D
+
+    if icon_texture != null:
+        button.icon = icon_texture
+
+    button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+
+    button.expand_icon = true
+
+    button.add_theme_constant_override(
+        "icon_max_width", 64
+    )
+
+    button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+    button.add_theme_font_size_override(
+        "font_size", 26
+    )
+
+    button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
     button.custom_minimum_size = Vector2(120, 90)
 
     button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -189,7 +232,7 @@ func create_application_button(
 func create_status_bar() -> PanelContainer:
     var panel = PanelContainer.new()
 
-    panel.custom_minimum_size.y = 32
+    panel.custom_minimum_size.y = 42
 
     panel.add_theme_stylebox_override(
         "panel",
@@ -229,6 +272,10 @@ func create_label(
     var label = Label.new()
 
     label.text = content
+
+    label.add_theme_font_size_override(
+        "font_size", 13
+    )
 
     label.add_theme_color_override(
         "font_color", colour
