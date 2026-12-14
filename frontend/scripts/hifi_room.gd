@@ -29,12 +29,14 @@ var volume_label: Label
 var progress_slider: HSlider
 var elapsed_label: Label
 var duration_label: Label
+var music_library: MusicLibrary
 
 var is_seeking: bool = false
 
 
 func _ready() -> void:
 	theme = RetroTheme.create()
+	initialise_music_library()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	create_room()
@@ -347,12 +349,12 @@ func select_equipment(equipment_name: String) -> void:
 
 		"Turntable":
 			if MusicPlayer.current_path.is_empty():
-				open_music_file()
+				open_music_library()
 			else:
 				MusicPlayer.toggle_playback()
 
 		"Record Collection":
-			open_music_file()
+			open_music_library()
 
 		_:
 			status_text = equipment_name + " selected."
@@ -489,9 +491,9 @@ func create_controls_row() -> HBoxContainer:
 		"separation", 8
 	)
 
-	var open_button = create_control_button("Open")
+	var open_button = create_control_button("Library")
 
-	open_button.pressed.connect(open_music_file)
+	open_button.pressed.connect(open_music_library)
 
 	row.add_child(open_button)
 
@@ -571,7 +573,7 @@ func create_small_label(content: String) -> Label:
 
 func toggle_music() -> void:
 	if MusicPlayer.current_path.is_empty():
-		open_music_file()
+		open_music_library()
 	else:
 		MusicPlayer.toggle_playback()
 
@@ -629,3 +631,37 @@ func format_time(seconds: float) -> String:
 		minutes,
 		remaining_seconds
 	]
+
+
+func initialise_music_library() -> void:
+	var project_directory = ProjectSettings.globalize_path(
+        "res://"
+	)
+
+	var music_directory = project_directory.path_join(
+        "../media/music"
+	).simplify_path()
+
+	music_library = MusicLibrary.new(music_directory)
+
+	var tracks = music_library.scan()
+
+	print("Music directory: ", music_directory)
+	print("Music library: ", tracks.size(), " tracks found.")
+
+	for track in tracks:
+		print(
+			track["artist"], " / ",
+			track["album"], " / ",
+			track["title"]
+		)
+
+
+func open_music_library() -> void:
+	var browser = MusicLibraryBrowser.new(
+		music_library
+	)
+
+	add_child(browser)
+
+	browser.popup_centered()
