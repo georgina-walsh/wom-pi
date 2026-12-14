@@ -8,6 +8,7 @@ signal playback_changed(is_playing: bool)
 var player: AudioStreamPlayer
 var current_track: String = ""
 var current_path: String = ""
+var volume: float = 0.7
 
 
 func _ready() -> void:
@@ -15,6 +16,8 @@ func _ready() -> void:
     add_child(player)
 
     player.finished.connect(_on_track_finished)
+
+    set_volume(volume)
 
 
 func play_file(path: String) -> bool:
@@ -57,11 +60,14 @@ func toggle_playback() -> void:
     if player.stream == null:
         return
 
-    if not player.playing:
+    if player.stream_paused:
         player.stream_paused = false
-        player.play()
+
+    elif player.playing:
+        player.stream_paused = true
+
     else:
-        player.stream_paused = not player.stream_paused
+        player.play()
 
     playback_changed.emit(is_playing())
 
@@ -69,6 +75,7 @@ func toggle_playback() -> void:
 func stop() -> void:
     player.stop()
     player.stream_paused = false
+
     playback_changed.emit(false)
 
 
@@ -77,9 +84,30 @@ func is_playing() -> bool:
 
 
 func set_volume(value: float) -> void:
-    player.volume_db = linear_to_db(
-        clampf(value, 0.0001, 1.0)
-    )
+    volume = clampf(value, 0.0, 1.0)
+
+    if volume == 0.0:
+        player.volume_db = -80.0
+    else:
+        player.volume_db = linear_to_db(volume)
+
+
+func get_playback_position() -> float:
+    return player.get_playback_position()
+
+
+func get_track_duration() -> float:
+    if player.stream == null:
+        return 0.0
+
+    return player.stream.get_length()
+
+
+func seek(seconds: float) -> void:
+    if player.playing:
+        player.seek(
+            clampf(seconds, 0.0, get_track_duration())
+        )
 
 
 func _on_track_finished() -> void:

@@ -24,6 +24,13 @@ const DESCRIPTIONS = {
 var room: Control
 var status_label: Label
 var status_text: String = "Hi-Fi ready."
+var play_button: Button
+var volume_label: Label
+var progress_slider: HSlider
+var elapsed_label: Label
+var duration_label: Label
+
+var is_seeking: bool = false
 
 
 func _ready() -> void:
@@ -217,6 +224,7 @@ func create_hotspot(
 
 func create_interface() -> void:
 	create_header()
+	create_playback_controls()
 	create_status_bar()
 
 
@@ -267,7 +275,7 @@ func create_header() -> void:
 func create_status_bar() -> void:
 	var panel = PanelContainer.new()
 
-	panel.position = Vector2(0, 486)
+	panel.position = Vector2(0, 410)
 	panel.size = Vector2(640, 26)
 
 	panel.add_theme_stylebox_override(
@@ -388,11 +396,236 @@ func update_playback_status() -> void:
 	elif MusicPlayer.is_playing():
 		status_text = "Playing: " + MusicPlayer.current_track
 
+	elif MusicPlayer.player.stream_paused:
+		status_text = "Paused: " + MusicPlayer.current_track
+
 	else:
-		status_text = "Paused / stopped: " + MusicPlayer.current_track
+		status_text = "Stopped: " + MusicPlayer.current_track
 
 	status_label.text = status_text
+
+	if MusicPlayer.is_playing():
+		play_button.text = "Pause"
+	else:
+		play_button.text = "Play"
 
 
 func return_to_desktop() -> void:
 	get_tree().change_scene_to_file(DESKTOP_PATH)
+
+
+
+func create_playback_controls() -> void:
+	var panel = PanelContainer.new()
+
+	panel.position = Vector2(0, 436)
+	panel.size = Vector2(640, 76)
+
+	panel.add_theme_stylebox_override(
+		"panel",
+		create_panel_style(WomPalette.NAVY)
+	)
+
+	add_child(panel)
+
+	var layout = VBoxContainer.new()
+
+	layout.add_theme_constant_override(
+		"separation", 4
+	)
+
+	panel.add_child(layout)
+
+	layout.add_child(create_progress_row())
+	layout.add_child(create_controls_row())
+
+
+func create_progress_row() -> HBoxContainer:
+	var row = HBoxContainer.new()
+
+	row.add_theme_constant_override(
+		"separation", 8
+	)
+
+	elapsed_label = create_small_label("0:00")
+	elapsed_label.custom_minimum_size.x = 45
+
+	row.add_child(elapsed_label)
+
+	progress_slider = HSlider.new()
+
+	progress_slider.min_value = 0.0
+	progress_slider.max_value = 1.0
+	progress_slider.step = 0.1
+
+	progress_slider.size_flags_horizontal = (
+		Control.SIZE_EXPAND_FILL
+	)
+
+	progress_slider.editable = false
+
+	progress_slider.drag_started.connect(
+		begin_seek
+	)
+
+	progress_slider.drag_ended.connect(
+		end_seek
+	)
+
+	row.add_child(progress_slider)
+
+	duration_label = create_small_label("0:00")
+	duration_label.custom_minimum_size.x = 45
+
+	row.add_child(duration_label)
+
+	return row
+
+
+func create_controls_row() -> HBoxContainer:
+	var row = HBoxContainer.new()
+
+	row.add_theme_constant_override(
+		"separation", 8
+	)
+
+	var open_button = create_control_button("Open")
+
+	open_button.pressed.connect(open_music_file)
+
+	row.add_child(open_button)
+
+	play_button = create_control_button("Play")
+
+	play_button.pressed.connect(toggle_music)
+
+	row.add_child(play_button)
+
+	var stop_button = create_control_button("Stop")
+
+	stop_button.pressed.connect(MusicPlayer.stop)
+
+	row.add_child(stop_button)
+
+	var spacer = Control.new()
+
+	spacer.size_flags_horizontal = (
+		Control.SIZE_EXPAND_FILL
+	)
+
+	row.add_child(spacer)
+
+	row.add_child(create_small_label("Volume"))
+
+	var volume_slider = HSlider.new()
+
+	volume_slider.min_value = 0.0
+	volume_slider.max_value = 1.0
+	volume_slider.step = 0.01
+
+	volume_slider.value = MusicPlayer.volume
+	volume_slider.custom_minimum_size.x = 120
+
+	volume_slider.value_changed.connect(
+		change_volume
+	)
+
+	row.add_child(volume_slider)
+
+	volume_label = create_small_label(
+		str(roundi(MusicPlayer.volume * 100)) + "%"
+	)
+
+	volume_label.custom_minimum_size.x = 40
+
+	row.add_child(volume_label)
+
+	return row
+
+
+func create_control_button(content: String) -> Button:
+	var button = Button.new()
+
+	button.text = content
+
+	button.add_theme_font_size_override(
+		"font_size", 13
+	)
+
+	button.custom_minimum_size.x = 70
+
+	return button
+
+
+func create_small_label(content: String) -> Label:
+	var label = Label.new()
+
+	label.text = content
+
+	label.add_theme_font_size_override(
+		"font_size", 13
+	)
+
+	return label
+
+
+func toggle_music() -> void:
+	if MusicPlayer.current_path.is_empty():
+		open_music_file()
+	else:
+		MusicPlayer.toggle_playback()
+
+
+func change_volume(value: float) -> void:
+	MusicPlayer.set_volume(value)
+
+	volume_label.text = str(
+		roundi(value * 100)
+	) + "%"
+
+
+
+func _process(_delta: float) -> void:
+	if not is_instance_valid(progress_slider):
+		return
+
+	var duration = MusicPlayer.get_track_duration()
+	var position = MusicPlayer.get_playback_position()
+
+	progress_slider.max_value = maxf(
+		duration, 1.0
+	)
+
+	progress_slider.editable = (
+		duration > 0.0 and MusicPlayer.player.playing
+	)
+
+	if not is_seeking:
+		progress_slider.set_value_no_signal(position)
+
+		elapsed_label.text = format_time(position)
+
+	duration_label.text = format_time(duration)
+
+
+func begin_seek() -> void:
+	is_seeking = true
+
+
+func end_seek(value_changed: bool) -> void:
+	if value_changed:
+		MusicPlayer.seek(progress_slider.value)
+
+	is_seeking = false
+
+
+func format_time(seconds: float) -> String:
+	var total_seconds = int(maxf(seconds, 0.0))
+
+	var minutes = floori(total_seconds / 60.0)
+	var remaining_seconds = total_seconds % 60
+
+	return "%d:%02d" % [
+		minutes,
+		remaining_seconds
+	]
