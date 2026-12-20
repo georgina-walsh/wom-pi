@@ -30,6 +30,7 @@ var progress_slider: HSlider
 var elapsed_label: Label
 var duration_label: Label
 var music_library: MusicLibrary
+var playlist_manager: PlaylistManager
 
 var is_seeking: bool = false
 
@@ -37,6 +38,8 @@ var is_seeking: bool = false
 func _ready() -> void:
 	theme = RetroTheme.create()
 	initialise_music_library()
+	playlist_manager = PlaylistManager.new()
+
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	create_room()
