@@ -57,6 +57,7 @@ func rename_playlist(
     return save_playlists()
 
 
+
 func add_track(
     playlist_name: String,
     path: String
@@ -68,10 +69,15 @@ func add_track(
     if not FileAccess.file_exists(path):
         return false
 
-    if path in playlists[playlist_name]:
+    var relative_path = WomPaths.relative_music_path(path)
+
+    if relative_path.is_empty():
         return false
 
-    playlists[playlist_name].append(path)
+    if relative_path in playlists[playlist_name]:
+        return false
+
+    playlists[playlist_name].append(relative_path)
 
     return save_playlists()
 
@@ -129,6 +135,7 @@ func get_playlist_names() -> Array[String]:
     return names
 
 
+
 func get_tracks(
     playlist_name: String
 ) -> Array[String]:
@@ -139,7 +146,21 @@ func get_tracks(
         return tracks
 
     for path in playlists[playlist_name]:
-        tracks.append(str(path))
+        var stored_path = str(path)
+
+        # Preserve older entries that could not be migrated.
+        if stored_path.is_absolute_path():
+            tracks.append(stored_path)
+            continue
+
+        var resolved = WomPaths.resolve_music_path(
+            stored_path
+        )
+
+        if resolved.is_empty():
+            tracks.append(stored_path)
+        else:
+            tracks.append(resolved)
 
     return tracks
 
@@ -188,6 +209,7 @@ func load_playlists() -> void:
     )
 
     if file == null:
+        push_warning("Unable to open playlists.")
         return
 
     var content = file.get_as_text()
@@ -202,8 +224,42 @@ func load_playlists() -> void:
 
     playlists.clear()
 
+    var migrated = false
+
     for playlist_name in parsed:
-        if parsed[playlist_name] is Array:
-            playlists[str(playlist_name)] = (
-                parsed[playlist_name]
-            )
+        if not parsed[playlist_name] is Array:
+            continue
+
+        var tracks: Array[String] = []
+
+        for path in parsed[playlist_name]:
+            if not path is String:
+                continue
+
+            var stored_path: String = path
+
+            if stored_path.is_absolute_path():
+                var relative_path = (
+                    WomPaths.relative_music_path(
+                        stored_path
+                    )
+                )
+
+                if not relative_path.is_empty():
+                    stored_path = relative_path
+                    migrated = true
+
+                else:
+                    push_warning(
+                        "Unable to migrate: " + stored_path
+                    )
+
+            tracks.append(stored_path)
+
+        playlists[str(playlist_name)] = tracks
+
+    if migrated:
+        if save_playlists():
+            print("Playlists migrated to portable paths.")
+        else:
+            push_warning("Unable to save migrated playlists.")

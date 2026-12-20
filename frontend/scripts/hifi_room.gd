@@ -173,6 +173,13 @@ func create_equipment_sprite(
 		unhighlight_equipment.bind(button)
 	)
 
+	if equipment_name == "Turntable":
+		var record_animation = RecordAnimation.new()
+
+		record_animation.size = Vector2(112, 31)
+
+		button.add_child(record_animation)
+
 	room.add_child(button)
 
 
@@ -709,28 +716,21 @@ func format_time(seconds: float) -> String:
 	]
 
 
-func initialise_music_library() -> void:
-	var project_directory = ProjectSettings.globalize_path(
-        "res://"
-	)
 
-	var music_directory = project_directory.path_join(
-        "../media/music"
-	).simplify_path()
+func initialise_music_library() -> void:
+	var music_directory = WomPaths.music_directory()
 
 	music_library = MusicLibrary.new(music_directory)
 
-	var tracks = music_library.scan()
+	music_library.scan()
 
 	print("Music directory: ", music_directory)
-	print("Music library: ", tracks.size(), " tracks found.")
 
-	for track in tracks:
-		print(
-			track["artist"], " / ",
-			track["album"], " / ",
-			track["title"]
-		)
+	print(
+		"Music library: ",
+		music_library.tracks.size(),
+        " tracks found."
+	)
 
 
 func open_music_library() -> void:
