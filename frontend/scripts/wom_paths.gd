@@ -40,3 +40,7 @@ static func resolve_music_path(path: String) -> String:
         return ""
 
     return resolved
+
+
+static func films_directory() -> String:
+    return media_directory().path_join("films")

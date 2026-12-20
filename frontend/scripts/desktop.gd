@@ -318,6 +318,10 @@ func open_application(application_name: String) -> void:
 		get_tree().change_scene_to_file(
             "res://scenes/rooms/hifi_room.tscn"
 		)
+	elif application_name == "Cinema":
+		get_tree().change_scene_to_file(
+			"res://scenes/rooms/cinema_room.tscn"
+		)
 
 		return
 

@@ -1,0 +1,246 @@
+
+extends Control
+## Interactive WOM-Pi personal cinema.
+
+const DESKTOP_PATH = "res://scenes/core/desktop.tscn"
+
+const BACKGROUND = preload(
+    "res://assets/backgrounds/cinema/room.png"
+)
+
+const SPRITE_PATH = "res://assets/sprites/cinema/"
+
+const DESCRIPTIONS = {
+    "Television": "Watch or resume a film.",
+    "VHS Player": "Select a film to watch.",
+    "VHS Collection": "Browse your film library.",
+    "Exit": "Return to the WOM-Pi desktop."
+}
+
+var room: Control
+var status_label: Label
+
+var status_text: String = "Personal cinema ready."
+
+
+func _ready() -> void:
+    theme = RetroTheme.create()
+
+    texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+    create_room()
+    create_equipment()
+    create_interface()
+
+
+func create_room() -> void:
+    room = Control.new()
+
+    room.size = Vector2(320, 256)
+    room.scale = Vector2(2, 2)
+
+    add_child(room)
+
+    var background = TextureRect.new()
+
+    background.texture = BACKGROUND
+    background.size = Vector2(320, 256)
+
+    background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+    room.add_child(background)
+
+
+func create_equipment() -> void:
+    create_equipment_sprite(
+        "Television",
+        "television.png",
+        Vector2(102, 86)
+    )
+
+    create_equipment_sprite(
+        "VHS Player",
+        "vhs_player.png",
+        Vector2(108, 165)
+    )
+
+    create_equipment_sprite(
+        "VHS Collection",
+        "vhs_collection.png",
+        Vector2(12, 44)
+    )
+
+    create_equipment_sprite(
+        "Exit",
+        "door.png",
+        Vector2(249, 31)
+    )
+
+
+func create_equipment_sprite(
+    equipment_name: String,
+    filename: String,
+    location: Vector2
+) -> void:
+
+    var texture = load(SPRITE_PATH + filename)
+
+    var button = TextureButton.new()
+
+    button.texture_normal = texture
+    button.position = location
+    button.size = texture.get_size()
+
+    button.mouse_default_cursor_shape = (
+        Control.CURSOR_POINTING_HAND
+    )
+
+    button.pressed.connect(
+        select_equipment.bind(equipment_name)
+    )
+
+    button.mouse_entered.connect(
+        highlight_equipment.bind(button, equipment_name)
+    )
+
+    button.mouse_exited.connect(
+        unhighlight_equipment.bind(button)
+    )
+
+    button.focus_entered.connect(
+        highlight_equipment.bind(button, equipment_name)
+    )
+
+    button.focus_exited.connect(
+        unhighlight_equipment.bind(button)
+    )
+
+    room.add_child(button)
+
+
+func create_interface() -> void:
+    create_header()
+    create_status_bar()
+
+
+func create_header() -> void:
+    var panel = PanelContainer.new()
+
+    panel.position = Vector2.ZERO
+    panel.size = Vector2(640, 26)
+
+    panel.add_theme_stylebox_override(
+        "panel", create_panel_style()
+    )
+
+    add_child(panel)
+
+    var row = HBoxContainer.new()
+
+    panel.add_child(row)
+
+    var title_label = Label.new()
+
+    title_label.text = "WOM-Pi / Personal Cinema"
+
+    title_label.add_theme_font_size_override(
+        "font_size", 13
+    )
+
+    title_label.size_flags_horizontal = (
+        Control.SIZE_EXPAND_FILL
+    )
+
+    row.add_child(title_label)
+
+    var desktop_button = Button.new()
+
+    desktop_button.text = "Desktop"
+
+    desktop_button.add_theme_font_size_override(
+        "font_size", 13
+    )
+
+    desktop_button.pressed.connect(
+        return_to_desktop
+    )
+
+    row.add_child(desktop_button)
+
+
+func create_status_bar() -> void:
+    var panel = PanelContainer.new()
+
+    panel.position = Vector2(0, 486)
+    panel.size = Vector2(640, 26)
+
+    panel.add_theme_stylebox_override(
+        "panel", create_panel_style()
+    )
+
+    add_child(panel)
+
+    status_label = Label.new()
+
+    status_label.text = status_text
+
+    status_label.add_theme_font_size_override(
+        "font_size", 13
+    )
+
+    panel.add_child(status_label)
+
+
+func create_panel_style() -> StyleBoxFlat:
+    var style = StyleBoxFlat.new()
+
+    style.bg_color = WomPalette.NAVY
+
+    style.content_margin_left = 8
+    style.content_margin_right = 8
+    style.content_margin_top = 2
+    style.content_margin_bottom = 2
+
+    style.anti_aliasing = false
+
+    return style
+
+
+func highlight_equipment(
+    button: TextureButton,
+    equipment_name: String
+) -> void:
+
+    button.modulate = Color(1.2, 1.2, 1.2)
+
+    status_label.text = DESCRIPTIONS.get(
+        equipment_name, equipment_name
+    )
+
+
+func unhighlight_equipment(
+    button: TextureButton
+) -> void:
+
+    button.modulate = Color.WHITE
+
+    status_label.text = status_text
+
+
+func select_equipment(equipment_name: String) -> void:
+    match equipment_name:
+        "Exit":
+            return_to_desktop()
+
+        "Television", "VHS Player", "VHS Collection":
+            open_film_library()
+
+
+func open_film_library() -> void:
+    status_text = "Film library coming soon."
+
+    status_label.text = status_text
+
+
+func return_to_desktop() -> void:
+    get_tree().change_scene_to_file(DESKTOP_PATH)
