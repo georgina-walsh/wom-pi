@@ -246,7 +246,10 @@ func select_equipment(equipment_name: String) -> void:
         "Exit":
             return_to_desktop()
 
-        "Television", "VHS Player", "VHS Collection":
+        "Television":
+            resume_recent_film()
+
+        "VHS Player", "VHS Collection":
             open_film_library()
 
 
@@ -334,3 +337,63 @@ func on_playback_failed(message: String) -> void:
     status_text = message
 
     status_label.text = status_text
+
+
+
+func resume_recent_film() -> void:
+    if VideoPlayer.is_playing():
+        status_text = "A film is already playing."
+        status_label.text = status_text
+        return
+
+    film_library.scan()
+
+    var history = VideoPlayer.viewing_history
+
+    var path = history.get_most_recent_unfinished(
+        film_library.films
+    )
+
+    if path.is_empty():
+        open_film_library()
+        return
+
+    var position = history.get_resume_position(path)
+
+    var dialog = ConfirmationDialog.new()
+
+    dialog.title = "Continue Watching"
+
+    dialog.dialog_text = (
+        "Resume "
+        + path.get_file().get_basename()
+        + "?"
+    )
+
+    dialog.ok_button_text = "Resume Film"
+    dialog.cancel_button_text = "Cancel"
+
+    dialog.add_button(
+        "Browse Films",
+        true,
+        "browse"
+    )
+
+    add_child(dialog)
+
+    dialog.confirmed.connect(
+        func():
+            dialog.queue_free()
+            on_film_selected(path, position)
+    )
+
+    dialog.custom_action.connect(
+        func(action):
+            if action == "browse":
+                dialog.queue_free()
+                open_film_library()
+    )
+
+    dialog.canceled.connect(dialog.queue_free)
+
+    dialog.popup_centered(Vector2i(420, 150))

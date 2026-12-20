@@ -145,3 +145,41 @@ func load_history() -> void:
         history = parsed
     else:
         push_warning("Invalid viewing history file.")
+
+
+
+func has_history(path: String) -> bool:
+    return not get_entry(path).is_empty()
+
+
+func get_last_watched(path: String) -> float:
+    var entry = get_entry(path)
+
+    return float(
+        entry.get("last_watched", 0.0)
+    )
+
+
+func get_most_recent_unfinished(
+    films: Array[Dictionary]
+) -> String:
+
+    var latest_path: String = ""
+    var latest_timestamp: float = 0.0
+
+    for film in films:
+        var path: String = film["path"]
+
+        if not FileAccess.file_exists(path):
+            continue
+
+        if get_resume_position(path) <= 0.0:
+            continue
+
+        var timestamp = get_last_watched(path)
+
+        if timestamp > latest_timestamp:
+            latest_timestamp = timestamp
+            latest_path = path
+
+    return latest_path
