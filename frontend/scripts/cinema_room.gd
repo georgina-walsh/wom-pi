@@ -287,8 +287,11 @@ func initialise_film_library() -> void:
         print(film["title"], " / ", film["format"])
 
 
+func on_film_selected(
+    path: String,
+    start_time: float = 0.0
+) -> void:
 
-func on_film_selected(path: String) -> void:
     if VideoPlayer.is_playing():
         status_text = "A film is already playing."
         status_label.text = status_text
@@ -299,12 +302,10 @@ func on_film_selected(path: String) -> void:
         status_label.text = status_text
         return
 
-    # Pause music before starting a film.
     if MusicPlayer.is_playing():
         MusicPlayer.toggle_playback()
 
-    VideoPlayer.play_film(path)
-
+    VideoPlayer.play_film(path, start_time)
 
 
 func on_playback_started(path: String) -> void:
@@ -320,7 +321,7 @@ func on_playback_started(path: String) -> void:
 
 func on_playback_finished(path: String) -> void:
     status_text = (
-        "Finished viewing: "
+        "Playback ended: "
         + path.get_file().get_basename()
     )
 

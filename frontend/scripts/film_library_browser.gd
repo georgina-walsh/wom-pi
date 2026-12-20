@@ -3,7 +3,7 @@ class_name FilmLibraryBrowser
 extends Window
 ## Graphical browser for the WOM-Pi film collection.
 
-signal film_selected(path: String)
+signal film_selected(path: String, start_time: float)
 
 var library: FilmLibrary
 
@@ -252,13 +252,32 @@ func populate_films() -> void:
         get_selected_category()
     )
 
+
     for film in displayed_films:
+        var path: String = film["path"]
+
+        var progress = (
+            VideoPlayer.viewing_history.get_progress_percentage(
+                path
+            )
+        )
+
+        var viewing_status = ""
+
+        if VideoPlayer.viewing_history.is_completed(path):
+            viewing_status = " - Watched"
+
+        elif progress > 0.0:
+            viewing_status = " - %.0f%% watched" % progress
+
         film_list.add_item(
-            "%s  [%s]" % [
+            "%s  [%s]%s" % [
                 film["title"],
-                film["format"]
+                film["format"],
+                viewing_status
             ]
         )
+
 
     status_label.text = (
         str(displayed_films.size())
@@ -333,13 +352,15 @@ func watch_selected_film() -> void:
 
 
 
+
 func watch_film(index: int) -> void:
     if index < 0 or index >= displayed_films.size():
         return
 
     var film = displayed_films[index]
+    var path: String = film["path"]
 
-    if not FileAccess.file_exists(film["path"]):
+    if not FileAccess.file_exists(path):
         status_label.text = "Film file not found."
         return
 
@@ -351,14 +372,16 @@ func watch_film(index: int) -> void:
         status_label.text = "A film is already playing."
         return
 
-    film_selected.emit(film["path"])
+    var resume_position = (
+        VideoPlayer.viewing_history.get_resume_position(
+            path
+        )
+    )
 
-    if VideoPlayer.is_playing():
-        queue_free()
-
+    if resume_position > 0.0:
+        show_resume_dialog(path, resume_position)
     else:
-        status_label.text = VideoPlayer.last_error
-
+        launch_film(path, 0.0)
 
 
 func refresh_library() -> void:
@@ -366,3 +389,81 @@ func refresh_library() -> void:
 
     populate_categories()
     populate_films()
+
+
+
+func show_resume_dialog(
+    path: String,
+    position: float
+) -> void:
+
+    var dialog = ConfirmationDialog.new()
+
+    dialog.title = "Resume Film"
+
+    dialog.dialog_text = (
+        "Continue watching from "
+        + format_viewing_time(position)
+        + "?"
+    )
+
+    dialog.ok_button_text = "Resume Film"
+    dialog.cancel_button_text = "Cancel"
+
+    dialog.add_button(
+        "Watch from Beginning",
+        true,
+        "restart"
+    )
+
+    add_child(dialog)
+
+    dialog.confirmed.connect(
+        func():
+            dialog.queue_free()
+            launch_film(path, position)
+    )
+
+    dialog.custom_action.connect(
+        func(action):
+            if action == "restart":
+                dialog.queue_free()
+                launch_film(path, 0.0)
+    )
+
+    dialog.canceled.connect(dialog.queue_free)
+
+    dialog.popup_centered(Vector2i(420, 150))
+
+
+func launch_film(
+    path: String,
+    start_time: float
+) -> void:
+
+    film_selected.emit(path, start_time)
+
+    if VideoPlayer.is_playing():
+        queue_free()
+    else:
+        status_label.text = VideoPlayer.last_error
+
+
+func format_viewing_time(seconds: float) -> String:
+    var total = int(seconds)
+
+    var hours = int(total / 3600.0)
+    var minutes = int(total / 60.0) % 60
+    var remaining_seconds = total % 60
+
+    if hours > 0:
+        return "%d:%02d:%02d" % [
+            hours,
+            minutes,
+            remaining_seconds
+        ]
+
+    return "%d:%02d" % [
+        minutes,
+        remaining_seconds
+    ]
