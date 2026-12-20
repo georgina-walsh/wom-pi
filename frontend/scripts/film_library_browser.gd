@@ -332,6 +332,7 @@ func watch_selected_film() -> void:
     watch_film(selected[0])
 
 
+
 func watch_film(index: int) -> void:
     if index < 0 or index >= displayed_films.size():
         return
@@ -342,11 +343,22 @@ func watch_film(index: int) -> void:
         status_label.text = "Film file not found."
         return
 
+    if not VideoPlayer.is_vlc_available():
+        status_label.text = "VLC is not installed."
+        return
+
+    if VideoPlayer.is_playing():
+        status_label.text = "A film is already playing."
+        return
+
     film_selected.emit(film["path"])
 
-    status_label.text = (
-        "Selected: " + str(film["title"])
-    )
+    if VideoPlayer.is_playing():
+        queue_free()
+
+    else:
+        status_label.text = VideoPlayer.last_error
+
 
 
 func refresh_library() -> void:

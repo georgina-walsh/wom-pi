@@ -33,6 +33,18 @@ func _ready() -> void:
     create_room()
     create_equipment()
     create_interface()
+    
+    VideoPlayer.playback_started.connect(
+    on_playback_started
+    )
+
+    VideoPlayer.playback_finished.connect(
+        on_playback_finished
+    )
+
+    VideoPlayer.playback_failed.connect(
+        on_playback_failed
+    )
 
 
 func create_room() -> void:
@@ -275,11 +287,49 @@ func initialise_film_library() -> void:
         print(film["title"], " / ", film["format"])
 
 
+
 func on_film_selected(path: String) -> void:
+    if VideoPlayer.is_playing():
+        status_text = "A film is already playing."
+        status_label.text = status_text
+        return
+
+    if not VideoPlayer.is_vlc_available():
+        status_text = "VLC Media Player is not installed."
+        status_label.text = status_text
+        return
+
+    # Pause music before starting a film.
+    if MusicPlayer.is_playing():
+        MusicPlayer.toggle_playback()
+
+    VideoPlayer.play_film(path)
+
+
+
+func on_playback_started(path: String) -> void:
     status_text = (
-        "Selected: " + path.get_file().get_basename()
+        "Now showing: "
+        + path.get_file().get_basename()
     )
 
     status_label.text = status_text
 
-    print("Film selected: ", path)
+    print("Film started: ", path)
+
+
+func on_playback_finished(path: String) -> void:
+    status_text = (
+        "Finished viewing: "
+        + path.get_file().get_basename()
+    )
+
+    status_label.text = status_text
+
+    print("Playback session ended: ", path)
+
+
+func on_playback_failed(message: String) -> void:
+    status_text = message
+
+    status_label.text = status_text
