@@ -19,12 +19,14 @@ const DESCRIPTIONS = {
 
 var room: Control
 var status_label: Label
+var film_library: FilmLibrary
 
-var status_text: String = "Personal cinema ready."
+var status_text: String = "Cinema ready."
 
 
 func _ready() -> void:
     theme = RetroTheme.create()
+    initialise_film_library()
 
     texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
@@ -237,10 +239,47 @@ func select_equipment(equipment_name: String) -> void:
 
 
 func open_film_library() -> void:
-    status_text = "Film library coming soon."
+    var browser = FilmLibraryBrowser.new(
+        film_library
+    )
 
-    status_label.text = status_text
+    browser.film_selected.connect(
+        on_film_selected
+    )
+
+    add_child(browser)
+
+    browser.popup_centered()
 
 
 func return_to_desktop() -> void:
     get_tree().change_scene_to_file(DESKTOP_PATH)
+    
+    
+func initialise_film_library() -> void:
+    var directory = WomPaths.films_directory()
+
+    film_library = FilmLibrary.new(directory)
+
+    film_library.scan()
+
+    print("Film directory: ", directory)
+
+    print(
+        "Film library: ",
+        film_library.films.size(),
+        " films found."
+    )
+
+    for film in film_library.films:
+        print(film["title"], " / ", film["format"])
+
+
+func on_film_selected(path: String) -> void:
+    status_text = (
+        "Selected: " + path.get_file().get_basename()
+    )
+
+    status_label.text = status_text
+
+    print("Film selected: ", path)
