@@ -13,7 +13,7 @@ const SPRITE_PATH = "res://assets/sprites/hifi/"
 const DESCRIPTIONS = {
 	"Turntable": "Select and play a vinyl record.",
 	"Cassette Deck": "Play a cassette playlist.",
-	"Amplifier": "Adjust the audio settings.",
+	"Amplifier": "Adjust the audio asettings.",
 	"Radio Tuner": "Listen to internet radio.",
 	"Record Collection": "Browse your music library.",
 	"Cassette Collection": "Browse your playlists.",
@@ -31,6 +31,8 @@ var elapsed_label: Label
 var duration_label: Label
 var music_library: MusicLibrary
 var playlist_manager: PlaylistManager
+var shuffle_button: Button
+var repeat_button: Button
 
 var is_seeking: bool = false
 
@@ -46,6 +48,16 @@ func _ready() -> void:
 	create_equipment()
 	create_hotspots()
 	create_interface()
+
+	MusicPlayer.playback_mode_changed.connect(
+	update_playback_modes
+	)
+
+	MusicPlayer.queue_changed.connect(
+		update_playback_status
+	)
+
+	update_playback_modes()
 
 	MusicPlayer.playback_changed.connect(
 		func(_playing): update_playback_status()
@@ -495,6 +507,26 @@ func create_progress_row() -> HBoxContainer:
 
 	row.add_child(duration_label)
 
+	shuffle_button = create_control_button("Shuffle")
+
+	shuffle_button.custom_minimum_size.x = 90
+
+	shuffle_button.pressed.connect(
+		MusicPlayer.toggle_shuffle
+	)
+
+	row.add_child(shuffle_button)
+
+	repeat_button = create_control_button("Repeat: Off")
+
+	repeat_button.custom_minimum_size.x = 110
+
+	repeat_button.pressed.connect(
+		MusicPlayer.cycle_repeat_mode
+	)
+
+	row.add_child(repeat_button)
+
 	return row
 
 
@@ -720,3 +752,38 @@ func open_playlist_browser() -> void:
 	add_child(browser)
 
 	browser.popup_centered()
+
+
+
+func update_playback_modes() -> void:
+	if MusicPlayer.shuffle_enabled:
+		shuffle_button.text = "Shuffle: On"
+
+		shuffle_button.add_theme_color_override(
+			"font_color", WomPalette.LIGHT_GREEN
+		)
+
+		shuffle_button.add_theme_color_override(
+			"font_hover_color", WomPalette.LIGHT_GREEN
+		)
+
+	else:
+		shuffle_button.text = "Shuffle: Off"
+
+		shuffle_button.remove_theme_color_override(
+            "font_color"
+		)
+
+		shuffle_button.remove_theme_color_override(
+            "font_hover_color"
+		)
+
+	match MusicPlayer.repeat_mode:
+		0:
+			repeat_button.text = "Repeat: Off"
+
+		1:
+			repeat_button.text = "Repeat: All"
+
+		2:
+			repeat_button.text = "Repeat: One"

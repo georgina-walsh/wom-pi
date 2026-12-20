@@ -5,6 +5,7 @@ extends Node
 signal track_changed(track_name: String)
 signal playback_changed(is_playing: bool)
 signal queue_changed
+signal playback_mode_changed
 
 var player: AudioStreamPlayer
 var current_track: String = ""
@@ -12,6 +13,10 @@ var current_path: String = ""
 var volume: float = 0.7
 var track_queue: Array[String] = []
 var queue_index: int = -1
+var shuffle_enabled: bool = false
+var repeat_mode: int = 0
+
+var original_queue: Array[String] = []
 
 
 func _ready() -> void:
@@ -114,11 +119,24 @@ func seek(seconds: float) -> void:
 
 
 func _on_track_finished() -> void:
+    if repeat_mode == 2:
+        player.play()
+        playback_changed.emit(true)
+        return
+
     if has_next():
         play_next()
+
+    elif repeat_mode == 1 and not track_queue.is_empty():
+        queue_index = 0
+
+        queue_changed.emit()
+
+        if not play_file(track_queue[queue_index]):
+            playback_changed.emit(false)
+
     else:
         playback_changed.emit(false)
-
 
 
 func play_queue(
@@ -132,8 +150,13 @@ func play_queue(
     if start_index < 0 or start_index >= paths.size():
         return false
 
+    original_queue = paths.duplicate()
     track_queue = paths.duplicate()
+
     queue_index = start_index
+
+    if shuffle_enabled:
+        shuffle_queue()
 
     queue_changed.emit()
 
@@ -141,14 +164,19 @@ func play_queue(
 
 
 func play_next() -> void:
-    if not has_next():
-        return
+    if has_next():
+        queue_index += 1
 
-    queue_index += 1
+    elif repeat_mode == 1 and not track_queue.is_empty():
+        queue_index = 0
+
+    else:
+        return
 
     queue_changed.emit()
 
-    play_file(track_queue[queue_index])
+    if not play_file(track_queue[queue_index]):
+        playback_changed.emit(is_playing())
 
 
 func play_previous() -> void:
@@ -194,3 +222,44 @@ func play_single(path: String) -> bool:
 
     return play_queue(paths)
 
+
+func toggle_shuffle() -> void:
+    shuffle_enabled = not shuffle_enabled
+
+    if not track_queue.is_empty():
+        if shuffle_enabled:
+            shuffle_queue()
+        else:
+            restore_queue()
+
+        queue_changed.emit()
+
+    playback_mode_changed.emit()
+
+
+func shuffle_queue() -> void:
+    if track_queue.is_empty():
+        return
+
+    var selected_path = track_queue[queue_index]
+
+    track_queue.remove_at(queue_index)
+    track_queue.shuffle()
+
+    track_queue.push_front(selected_path)
+
+    queue_index = 0
+
+
+func restore_queue() -> void:
+    var selected_path = track_queue[queue_index]
+
+    track_queue = original_queue.duplicate()
+
+    queue_index = track_queue.find(selected_path)
+
+
+func cycle_repeat_mode() -> void:
+    repeat_mode = (repeat_mode + 1) % 3
+
+    playback_mode_changed.emit()
