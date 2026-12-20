@@ -359,6 +359,9 @@ func select_equipment(equipment_name: String) -> void:
 		"Record Collection":
 			open_music_library()
 
+		"Cassette Deck", "Cassette Collection":
+			open_playlist_browser()
+
 		_:
 			status_text = equipment_name + " selected."
 			status_label.text = status_text
@@ -507,6 +510,16 @@ func create_controls_row() -> HBoxContainer:
 	open_button.pressed.connect(open_music_library)
 
 	row.add_child(open_button)
+
+	var playlists_button = create_control_button(
+    "Playlists"
+	)
+
+	playlists_button.pressed.connect(
+		open_playlist_browser
+	)
+
+	row.add_child(playlists_button)
 
 	var previous_button = create_control_button("<<")
 
@@ -690,6 +703,17 @@ func initialise_music_library() -> void:
 
 func open_music_library() -> void:
 	var browser = MusicLibraryBrowser.new(
+		music_library
+	)
+
+	add_child(browser)
+
+	browser.popup_centered()
+
+
+func open_playlist_browser() -> void:
+	var browser = PlaylistBrowser.new(
+		playlist_manager,
 		music_library
 	)
 
