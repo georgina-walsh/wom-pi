@@ -44,3 +44,11 @@ static func resolve_music_path(path: String) -> String:
 
 static func films_directory() -> String:
     return media_directory().path_join("films")
+
+
+static func games_directory() -> String:
+    return media_directory().path_join("games")
+
+
+static func bios_directory() -> String:
+    return media_directory().path_join("bios")

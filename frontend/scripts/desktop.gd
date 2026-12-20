@@ -313,18 +313,35 @@ func reset_status() -> void:
 
 
 func open_application(application_name: String) -> void:
+	print("Opening application: ", application_name)
 
-	if application_name == "Hi-Fi":
-		get_tree().change_scene_to_file(
-            "res://scenes/rooms/hifi_room.tscn"
-		)
-	elif application_name == "Cinema":
-		get_tree().change_scene_to_file(
-			"res://scenes/rooms/cinema_room.tscn"
-		)
+	var scene_path: String = ""
 
+	match application_name:
+		"Hi-Fi":
+			scene_path = "res://scenes/rooms/hifi_room.tscn"
+
+		"Cinema":
+			scene_path = "res://scenes/rooms/cinema_room.tscn"
+
+		"Arcade":
+			scene_path = "res://scenes/rooms/arcade_room.tscn"
+
+		_:
+			status_label.text = application_name + " selected."
+			return
+
+	print("Loading scene: ", scene_path)
+
+	if not ResourceLoader.exists(scene_path):
+		push_error("Scene not found: " + scene_path)
+		status_label.text = "Application scene not found."
 		return
 
-	status_label.text = application_name + " selected."
+	var result = get_tree().change_scene_to_file(scene_path)
 
-	print("Opening application: ", application_name)
+	if result != OK:
+		push_error("Scene loading failed: " + error_string(result))
+		status_label.text = "Unable to open " + application_name
+	else:
+		print("Scene loaded successfully.")
